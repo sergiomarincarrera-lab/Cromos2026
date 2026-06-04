@@ -1,73 +1,261 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Álbum Mundial 2026 - Panini</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Álbum Mundial 2026 - Control de Cromos</title>
 <style>
-body{font-family:Arial,sans-serif;margin:20px;background:#f5f5f5}
-.section{background:white;padding:15px;margin-bottom:20px;border-radius:10px}
-.sticker{display:inline-block;margin:4px;padding:8px;border:1px solid #ccc;border-radius:6px;cursor:pointer}
-.have{background:#c8f7c5}
-.missing{background:#ffd6d6}
-#progress{font-size:20px;font-weight:bold;margin-bottom:20px}
+:root {
+  --bg:#0f172a; --card:#ffffff; --muted:#64748b; --text:#0f172a;
+  --primary:#2563eb; --ok:#16a34a; --missing:#fee2e2; --have:#dcfce7;
+  --border:#e2e8f0; --soft:#f8fafc; --dark-card:#111827; --amber:#f59e0b;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:var(--text)}
+header{color:white;padding:28px 18px 18px;max-width:1200px;margin:auto}
+h1{margin:0;font-size:clamp(26px,5vw,44px);line-height:1.05}
+.subtitle{opacity:.9;margin-top:8px;font-size:15px}
+.app{max-width:1200px;margin:auto;padding:0 14px 40px}
+.toolbar{position:sticky;top:0;z-index:20;background:rgba(15,23,42,.92);backdrop-filter:blur(10px);padding:12px 0;margin-bottom:14px}
+.toolbar-inner{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:850px){.toolbar-inner{grid-template-columns:1.2fr .8fr .8fr .8fr}}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.progress-wrap{display:grid;gap:10px}
+.progress-line{height:16px;background:#e5e7eb;border-radius:99px;overflow:hidden}
+.progress-bar{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#2563eb);transition:.25s}
+.stats{display:flex;gap:10px;flex-wrap:wrap;font-weight:700}
+.stat{background:var(--soft);padding:8px 10px;border-radius:12px;font-size:14px}
+input,select,button,textarea{font:inherit;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:white}
+button{cursor:pointer;font-weight:700}
+button.primary{background:var(--primary);color:white;border-color:var(--primary)}
+button.danger{background:#ef4444;color:white;border-color:#ef4444}
+button.ghost{background:#fff}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:760px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}}
+.section-title{color:white;margin:24px 4px 10px;font-size:22px}
+.card{background:white;border-radius:18px;border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,.16);overflow:hidden}
+.card-head{padding:14px 14px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.team-title{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px}
+.flag{font-size:28px;line-height:1}
+.badge{font-size:12px;background:#e0f2fe;color:#075985;padding:4px 8px;border-radius:999px;font-weight:800}
+.team-progress{font-size:12px;color:var(--muted);font-weight:700}
+.stickers{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:14px;background:#f8fafc}
+@media(max-width:360px){.stickers{grid-template-columns:repeat(4,1fr)}}
+.sticker{border:1px solid #fecaca;background:var(--missing);border-radius:12px;padding:10px 4px;text-align:center;font-weight:800;font-size:12px;min-height:38px;display:flex;align-items:center;justify-content:center;user-select:none;transition:.12s}
+.sticker.have{background:var(--have);border-color:#86efac;color:#166534;transform:scale(.98)}
+.sticker:hover{filter:brightness(.98)}
+.fwc-card .card-head{background:#111827;color:white}
+.fwc-card .badge{background:#fef3c7;color:#92400e}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.small{font-size:12px;color:var(--muted)}
+.hidden{display:none!important}
+.footer-note{color:white;opacity:.85;text-align:center;margin:24px 0 0;font-size:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.open{display:flex}
+.modal-box{background:white;border-radius:18px;max-width:720px;width:100%;padding:16px}
+textarea{width:100%;height:160px}
 </style>
 </head>
 <body>
-<h1>Álbum Mundial 2026</h1>
-<div id="progress"></div>
+<header>
+  <h1>Álbum Mundial 2026</h1>
+  <div class="subtitle">Control personal de cromos estilo Panini: marca los que tienes, filtra, consulta progreso y guarda automáticamente en este dispositivo.</div>
+</header>
 
-<div class="section">
-<h2>FWC (0-19)</h2>
-<div id="fwc"></div>
+<div class="app">
+  <div class="toolbar">
+    <div class="toolbar-inner">
+      <div class="panel progress-wrap">
+        <div class="stats">
+          <span class="stat" id="globalCount">0/0 cromos</span>
+          <span class="stat" id="globalPct">0%</span>
+          <span class="stat" id="missingCount">Faltan 0</span>
+        </div>
+        <div class="progress-line"><div class="progress-bar" id="globalBar"></div></div>
+      </div>
+      <div class="panel"><input id="search" type="search" placeholder="Buscar país o cromo..." style="width:100%"></div>
+      <div class="panel">
+        <select id="filterGroup" style="width:100%">
+          <option value="">Todos los grupos</option>
+          <option value="FWC">FWC</option>
+          <option value="A">Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option>
+        </select>
+      </div>
+      <div class="panel actions">
+        <button class="primary" id="exportBtn">Exportar</button>
+        <button class="ghost" id="importBtn">Importar</button>
+        <button class="danger" id="resetBtn">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section-title">Sección especial</h2>
+  <div class="grid" id="specialGrid"></div>
+
+  <h2 class="section-title">Selecciones</h2>
+  <div class="grid" id="teamsGrid"></div>
+
+  <div class="footer-note">Los datos se guardan en el navegador mediante localStorage. No se envían a ningún servidor.</div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3 id="modalTitle">Exportar / Importar progreso</h3>
+    <p class="small" id="modalText"></p>
+    <textarea id="modalArea"></textarea>
+    <div class="actions" style="margin-top:10px">
+      <button class="primary" id="modalApply">Aplicar</button>
+      <button class="ghost" id="modalClose">Cerrar</button>
+    </div>
+  </div>
 </div>
 
 <script>
-const totalFWC = 20;
+const TEAMS = [{"group": "A", "name": "México", "code": "mx", "flag": "🇲🇽", "prefix": "M", "count": 20}, {"group": "A", "name": "Sudáfrica", "code": "za", "flag": "🇿🇦", "prefix": "S", "count": 20}, {"group": "A", "name": "Corea del Sur", "code": "kr", "flag": "🇰🇷", "prefix": "CDS", "count": 20}, {"group": "A", "name": "Czechia", "code": "cz", "flag": "🇨🇿", "prefix": "C", "count": 20}, {"group": "B", "name": "Canadá", "code": "ca", "flag": "🇨🇦", "prefix": "C", "count": 20}, {"group": "B", "name": "Bosnia-Herzegovina", "code": "ba", "flag": "🇧🇦", "prefix": "BH", "count": 20}, {"group": "B", "name": "Qatar", "code": "qa", "flag": "🇶🇦", "prefix": "Q", "count": 20}, {"group": "B", "name": "Suiza", "code": "ch", "flag": "🇨🇭", "prefix": "S", "count": 20}, {"group": "C", "name": "Brasil", "code": "br", "flag": "🇧🇷", "prefix": "B", "count": 20}, {"group": "C", "name": "Marruecos", "code": "ma", "flag": "🇲🇦", "prefix": "M", "count": 20}, {"group": "C", "name": "Haití", "code": "ht", "flag": "🇭🇹", "prefix": "H", "count": 20}, {"group": "C", "name": "Escocia", "code": "gb-sct", "flag": "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "prefix": "E", "count": 20}, {"group": "D", "name": "Estados Unidos", "code": "us", "flag": "🇺🇸", "prefix": "EU", "count": 20}, {"group": "D", "name": "Paraguay", "code": "py", "flag": "🇵🇾", "prefix": "P", "count": 20}, {"group": "D", "name": "Australia", "code": "au", "flag": "🇦🇺", "prefix": "A", "count": 20}, {"group": "D", "name": "Turquía", "code": "tr", "flag": "🇹🇷", "prefix": "T", "count": 20}, {"group": "E", "name": "Alemania", "code": "de", "flag": "🇩🇪", "prefix": "A", "count": 20}, {"group": "E", "name": "Curaçao", "code": "cw", "flag": "🇨🇼", "prefix": "C", "count": 20}, {"group": "E", "name": "Costa de Marfil", "code": "ci", "flag": "🇨🇮", "prefix": "CDM", "count": 20}, {"group": "E", "name": "Ecuador", "code": "ec", "flag": "🇪🇨", "prefix": "E", "count": 20}, {"group": "F", "name": "Países Bajos", "code": "nl", "flag": "🇳🇱", "prefix": "PB", "count": 20}, {"group": "F", "name": "Japón", "code": "jp", "flag": "🇯🇵", "prefix": "J", "count": 20}, {"group": "F", "name": "Suecia", "code": "se", "flag": "🇸🇪", "prefix": "S", "count": 20}, {"group": "F", "name": "Túnez", "code": "tn", "flag": "🇹🇳", "prefix": "T", "count": 20}, {"group": "G", "name": "Bélgica", "code": "be", "flag": "🇧🇪", "prefix": "B", "count": 20}, {"group": "G", "name": "Egipto", "code": "eg", "flag": "🇪🇬", "prefix": "E", "count": 20}, {"group": "G", "name": "Irán", "code": "ir", "flag": "🇮🇷", "prefix": "I", "count": 20}, {"group": "G", "name": "Nueva Zelanda", "code": "nz", "flag": "🇳🇿", "prefix": "NZ", "count": 20}, {"group": "H", "name": "España", "code": "es", "flag": "🇪🇸", "prefix": "E", "count": 20}, {"group": "H", "name": "Cabo Verde", "code": "cv", "flag": "🇨🇻", "prefix": "CV", "count": 20}, {"group": "H", "name": "Arabia Saudí", "code": "sa", "flag": "🇸🇦", "prefix": "AS", "count": 20}, {"group": "H", "name": "Uruguay", "code": "uy", "flag": "🇺🇾", "prefix": "U", "count": 20}, {"group": "I", "name": "Francia", "code": "fr", "flag": "🇫🇷", "prefix": "F", "count": 20}, {"group": "I", "name": "Senegal", "code": "sn", "flag": "🇸🇳", "prefix": "S", "count": 20}, {"group": "I", "name": "Irak", "code": "iq", "flag": "🇮🇶", "prefix": "I", "count": 20}, {"group": "I", "name": "Noruega", "code": "no", "flag": "🇳🇴", "prefix": "N", "count": 20}, {"group": "J", "name": "Argentina", "code": "ar", "flag": "🇦🇷", "prefix": "A", "count": 20}, {"group": "J", "name": "Argelia", "code": "dz", "flag": "🇩🇿", "prefix": "A", "count": 20}, {"group": "J", "name": "Austria", "code": "at", "flag": "🇦🇹", "prefix": "A", "count": 20}, {"group": "J", "name": "Jordania", "code": "jo", "flag": "🇯🇴", "prefix": "J", "count": 20}, {"group": "K", "name": "Portugal", "code": "pt", "flag": "🇵🇹", "prefix": "P", "count": 20}, {"group": "K", "name": "RD Congo", "code": "cd", "flag": "🇨🇩", "prefix": "RC", "count": 20}, {"group": "K", "name": "Uzbekistán", "code": "uz", "flag": "🇺🇿", "prefix": "U", "count": 20}, {"group": "K", "name": "Colombia", "code": "co", "flag": "🇨🇴", "prefix": "C", "count": 20}, {"group": "L", "name": "Inglaterra", "code": "gb-eng", "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "prefix": "I", "count": 20}, {"group": "L", "name": "Croacia", "code": "hr", "flag": "🇭🇷", "prefix": "C", "count": 20}, {"group": "L", "name": "Ghana", "code": "gh", "flag": "🇬🇭", "prefix": "G", "count": 20}, {"group": "L", "name": "Panamá", "code": "pa", "flag": "🇵🇦", "prefix": "P", "count": 20}];
+const FWC = { group:"FWC", name:"FWC", code:"fwc", flag:"🏆", prefix:"FWC", start:0, count:20 };
+const STORAGE_PREFIX = "wc2026_album_v2_";
 
-function createSticker(container,id){
-  const el=document.createElement('div');
-  el.className='sticker missing';
-  el.textContent=id;
-  const key='sticker_'+id;
+function stickerKey(id) { return STORAGE_PREFIX + id; }
+function hasSticker(id) { return localStorage.getItem(stickerKey(id)) === "1"; }
+function setSticker(id, value) { localStorage.setItem(stickerKey(id), value ? "1" : "0"); }
 
-  if(localStorage.getItem(key)==='1'){
-    el.className='sticker have';
+function makeCard(section) {
+  const isFWC = section.group === "FWC";
+  const card = document.createElement("section");
+  card.className = "card" + (isFWC ? " fwc-card" : "");
+  card.dataset.group = section.group;
+  card.dataset.name = section.name.toLowerCase();
+  card.dataset.prefix = section.prefix.toLowerCase();
+
+  const head = document.createElement("div");
+  head.className = "card-head";
+  head.innerHTML = `
+    <div>
+      <div class="team-title"><span class="flag">${section.flag}</span><span>${section.name}</span></div>
+      <div class="team-progress" id="progress_${section.prefix}">0/${section.count}</div>
+    </div>
+    <span class="badge">${isFWC ? "Especial 0–19" : "Grupo " + section.group}</span>
+  `;
+  card.appendChild(head);
+
+  const stickers = document.createElement("div");
+  stickers.className = "stickers";
+  const start = isFWC ? 0 : 1;
+  const end = isFWC ? 19 : section.count;
+  for (let n=start; n<=end; n++) {
+    const id = `${section.prefix}-${n}`;
+    const label = isFWC ? `FWC ${n}` : `${section.prefix} ${n}`;
+    const s = document.createElement("div");
+    s.className = "sticker" + (hasSticker(id) ? " have" : "");
+    s.textContent = label;
+    s.title = `${section.name} - ${label}`;
+    s.dataset.id = id;
+    s.dataset.label = label.toLowerCase();
+    s.addEventListener("click", () => {
+      const now = !s.classList.contains("have");
+      s.classList.toggle("have", now);
+      setSticker(id, now);
+      updateAllProgress();
+    });
+    stickers.appendChild(s);
   }
-
-  el.onclick=()=>{
-    const have=el.classList.contains('have');
-    if(have){
-      el.className='sticker missing';
-      localStorage.setItem(key,'0');
-    } else {
-      el.className='sticker have';
-      localStorage.setItem(key,'1');
-    }
-    updateProgress();
-  };
-  container.appendChild(el);
+  card.appendChild(stickers);
+  return card;
 }
 
-for(let i=0;i<20;i++){
-  createSticker(document.getElementById('fwc'),'FWC '+i);
+function render() {
+  document.getElementById("specialGrid").appendChild(makeCard(FWC));
+  const teamsGrid = document.getElementById("teamsGrid");
+  TEAMS.forEach(t => teamsGrid.appendChild(makeCard(t)));
+  updateAllProgress();
 }
 
-function updateProgress(){
-  let have=0;
-  let total=0;
-  Object.keys(localStorage).forEach(k=>{
-    if(k.startsWith('sticker_')){
-      total++;
-      if(localStorage.getItem(k)==='1') have++;
+function getAllStickers() { return Array.from(document.querySelectorAll(".sticker")); }
+
+function updateAllProgress() {
+  const all = getAllStickers();
+  const have = all.filter(s => s.classList.contains("have")).length;
+  const total = all.length;
+  const pct = total ? Math.round((have / total) * 1000) / 10 : 0;
+  document.getElementById("globalCount").textContent = `${have}/${total} cromos`;
+  document.getElementById("globalPct").textContent = `${pct}%`;
+  document.getElementById("missingCount").textContent = `Faltan ${total - have}`;
+  document.getElementById("globalBar").style.width = pct + "%";
+
+  document.querySelectorAll(".card").forEach(card => {
+    const stickers = Array.from(card.querySelectorAll(".sticker"));
+    const h = stickers.filter(s => s.classList.contains("have")).length;
+    const key = card.dataset.prefix ? card.dataset.prefix.toUpperCase() : "";
+    const p = card.querySelector(".team-progress");
+    if (p) {
+      const teamPct = stickers.length ? Math.round((h / stickers.length) * 100) : 0;
+      p.textContent = `${h}/${stickers.length} cromos · ${teamPct}%`;
     }
   });
-  total=Math.max(totalFWC,total);
-  const pct=((have/total)*100).toFixed(1);
-  document.getElementById('progress').innerHTML=`Progreso: ${have}/${total} cromos (${pct}%)`;
 }
-updateProgress();
+
+function applyFilters() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const g = document.getElementById("filterGroup").value;
+  document.querySelectorAll(".card").forEach(card => {
+    const groupOk = !g || card.dataset.group === g;
+    const textOk = !q || card.dataset.name.includes(q) || card.dataset.prefix.includes(q) ||
+      Array.from(card.querySelectorAll(".sticker")).some(s => s.dataset.label.includes(q));
+    card.classList.toggle("hidden", !(groupOk && textOk));
+  });
+}
+
+document.getElementById("search").addEventListener("input", applyFilters);
+document.getElementById("filterGroup").addEventListener("change", applyFilters);
+
+const modal = document.getElementById("modal");
+let mode = "export";
+document.getElementById("exportBtn").addEventListener("click", () => {
+  mode = "export";
+  const progress = {};
+  getAllStickers().forEach(s => progress[s.dataset.id] = s.classList.contains("have") ? 1 : 0);
+  document.getElementById("modalTitle").textContent = "Exportar progreso";
+  document.getElementById("modalText").textContent = "Copia este texto para guardar una copia de seguridad o pasarlo a otro dispositivo.";
+  document.getElementById("modalArea").value = JSON.stringify(progress);
+  document.getElementById("modalApply").textContent = "Copiar";
+  modal.classList.add("open");
+});
+document.getElementById("importBtn").addEventListener("click", () => {
+  mode = "import";
+  document.getElementById("modalTitle").textContent = "Importar progreso";
+  document.getElementById("modalText").textContent = "Pega aquí el texto exportado previamente.";
+  document.getElementById("modalArea").value = "";
+  document.getElementById("modalApply").textContent = "Importar";
+  modal.classList.add("open");
+});
+document.getElementById("modalClose").addEventListener("click", () => modal.classList.remove("open"));
+document.getElementById("modalApply").addEventListener("click", async () => {
+  const area = document.getElementById("modalArea");
+  if (mode === "export") {
+    area.select();
+    await navigator.clipboard?.writeText(area.value).catch(()=>document.execCommand("copy"));
+    return;
+  }
+  try {
+    const imported = JSON.parse(area.value);
+    Object.entries(imported).forEach(([id,val]) => setSticker(id, val === 1 || val === "1" || val === true));
+    getAllStickers().forEach(s => s.classList.toggle("have", hasSticker(s.dataset.id)));
+    updateAllProgress();
+    modal.classList.remove("open");
+  } catch(e) {
+    alert("No se ha podido importar. Revisa que el texto sea válido.");
+  }
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if(confirm("¿Seguro que quieres borrar todo tu progreso?")) {
+    Object.keys(localStorage).filter(k => k.startsWith(STORAGE_PREFIX)).forEach(k => localStorage.removeItem(k));
+    getAllStickers().forEach(s => s.classList.remove("have"));
+    updateAllProgress();
+  }
+});
+
+render();
 </script>
 </body>
 </html>
